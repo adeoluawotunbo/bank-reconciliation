@@ -166,6 +166,11 @@ main{max-width:900px;margin:0 auto;padding:34px 40px 60px}
 .tab-btn.active .tc{background:var(--b2);color:var(--white);border-color:var(--b3)}
 .tc.alert{background:#1a0e0e;color:#bb4444;border-color:#3a1818}
 
+.excl-charges-bar{display:none;align-items:center;justify-content:space-between;gap:14px;background:var(--bbg);border:1px solid var(--bbdr);border-radius:0;padding:11px 22px;border-top:1px solid var(--b1)}
+.excl-charges-bar.show{display:flex}
+.excl-lbl{font-family:var(--mono);font-size:8.5px;color:#6a9aaa;letter-spacing:.12em;text-transform:uppercase}
+.excl-val{font-family:var(--mono);font-size:15px;color:#8abccc;font-weight:300;letter-spacing:.04em}
+.excl-sub{font-family:var(--mono);font-size:8px;color:#3a6a7a;letter-spacing:.08em;margin-top:2px}
 .col-legend{display:flex;gap:16px;padding:10px 22px;border-bottom:1px solid var(--b1);background:#090909}
 .leg-item{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.08em}
 .leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
@@ -368,6 +373,13 @@ footer{margin-top:60px;border-top:1px solid #0e0e0e;padding:22px 40px;display:fl
         <div class="stat-box"><div class="stat-val" id="totalCount">0</div><div class="stat-key">Total Unmatched</div></div>
         <div class="stat-box"><div class="stat-val" id="bankCount">0</div><div class="stat-key">Unmatched in Bank</div></div>
         <div class="stat-box"><div class="stat-val" id="softCount">0</div><div class="stat-key">Unmatched in Software</div></div>
+      </div>
+      <div class="excl-charges-bar" id="exclChargesBar">
+        <div>
+          <div class="excl-lbl">Excluded Bank Charges</div>
+          <div class="excl-sub" id="exclChargesCount"></div>
+        </div>
+        <div class="excl-val" id="exclChargesSum"></div>
       </div>
       <div class="tabs-row">
         <button class="tab-btn active" id="tabBank" onclick="switchTab('bank')">Bank Statement <span class="tc" id="tbankc">0</span></button>
@@ -684,15 +696,26 @@ function checkReady() {
 }
 
 // ── RECONCILIATION LOGIC ───────────────────────────────
+var _excludedChargesSum = 0;
+var _excludedChargesCount = 0;
+
 function applyFilter(rows, side) {
   if (!filterActive[side]) return rows;
   if (side === 'bank') {
     var debitCol = document.getElementById('bankDebitCol').value;
     if (!debitCol) return rows;
-    return rows.filter(function(r) {
+    _excludedChargesSum = 0;
+    _excludedChargesCount = 0;
+    var kept = rows.filter(function(r) {
       var v = r2(r[debitCol]);
-      return chargeValues.indexOf(v) === -1;
+      if (chargeValues.indexOf(v) !== -1) {
+        _excludedChargesSum += v;
+        _excludedChargesCount++;
+        return false;
+      }
+      return true;
     });
+    return kept;
   } else {
     var col   = document.getElementById('softFilterCol').value;
     var cond  = document.getElementById('softFilterCond').value;
@@ -761,6 +784,7 @@ document.getElementById('runBtn').addEventListener('click', function() {
       var sCredit = document.getElementById('softCreditCol').value;
 
       var bankFiltered = applyFilter(bankRaw, 'bank');
+      if (!filterActive['bank']) { _excludedChargesSum = 0; _excludedChargesCount = 0; }
       var softFiltered = applyFilter(softRaw, 'soft');
 
       var bankClean = addOcc(buildClean(bankFiltered, bDate, bDebit, bCredit, false));
@@ -775,19 +799,12 @@ document.getElementById('runBtn').addEventListener('click', function() {
       });
       resultSoft = umSoft.map(function(r) {
         var dc = findDescCol(r._src);
-        return { Date: r.Date, Description: r._src[dc] || '', Withdrawal: r.Credit || '', Deposit: r.Debit || '' };
+        return { Date: r.Date, Description: r._src[dc] || '', Deposit: r.Credit || '', Withdrawal: r.Debit || '' };
       });
 
-      window._dlBank = umBank.map(function(r) {
-        var o = Object.assign({}, r._src);
-        o._MatchedDate = r.Date; o.Withdrawal = r.Debit; o.Deposit = r.Credit;
-        return o;
-      });
-      window._dlSoft = umSoft.map(function(r) {
-        var o = Object.assign({}, r._src);
-        o._MatchedDate = r.Date; o.Withdrawal = r.Credit; o.Deposit = r.Debit;
-        return o;
-      });
+      // Download uses the same clean columns shown on screen — no extra appended fields
+      window._dlBank = resultBank;
+      window._dlSoft = resultSoft;
 
       showResults();
     } catch(err) {
@@ -836,6 +853,16 @@ function showResults() {
     sortCol = null; sortDir = 1;
     document.getElementById('tsearch').value = '';
     renderTable();
+  }
+
+  // Show excluded bank charges summary if filter was active
+  var bar = document.getElementById('exclChargesBar');
+  if (filterActive['bank'] && _excludedChargesCount > 0) {
+    bar.classList.add('show');
+    document.getElementById('exclChargesSum').textContent = '\u20a6' + _excludedChargesSum.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    document.getElementById('exclChargesCount').textContent = _excludedChargesCount + ' row' + (_excludedChargesCount !== 1 ? 's' : '') + ' excluded';
+  } else {
+    bar.classList.remove('show');
   }
   document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
