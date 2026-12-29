@@ -1,970 +1,397 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bank Reconciliation — Amma Caesar Inc.</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#060606;--s1:#0c0c0c;--s2:#111;--s3:#161616;
-  --b1:#1c1c1c;--b2:#272727;--b3:#383838;
-  --text:#d8d8d8;--muted:#5a5a5a;--dim:#2e2e2e;--white:#f0f0f0;
-  --green:#3a8a5a;--gbg:#0a1a10;--gbdr:#1e3a26;
-  --red:#cc5555;--rbg:#1a0a0a;--rbdr:#3a1818;
-  --blue:#4a7aaa;--bbg:#0a1018;--bbdr:#1e2a3a;
-  --mono:"DM Mono",monospace;--serif:"Instrument Serif",Georgia,serif;
+  --paper:#eef2f1;--sheet:#fff;--stripe:#f5f8f7;--ink:#132a33;--muted:#546b74;--line:#d3dddb;
+  --brand:#0f4c5c;--on-brand:#fff;--ok:#1f7a4d;--ok-bg:#e4f2ea;--bad:#b3362c;--bad-bg:#fbeae8;--warn:#8a5a00;--warn-bg:#fdf2d8;
 }
-html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--serif)}
-::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.fu{animation:fadeUp .45s ease both}
-.fu2{animation:fadeUp .45s .08s ease both}
-.fu3{animation:fadeUp .45s .16s ease both}
-@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0e1619;--sheet:#152125;--stripe:#19272c;--ink:#e3edec;--muted:#93a9ae;--line:#2a3b41;
+  --brand:#7cc6d6;--on-brand:#06222a;--ok:#6fcf9c;--ok-bg:#143526;--bad:#f08a80;--bad-bg:#3b1e1c;--warn:#efc366;--warn-bg:#362a10;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{background:var(--sheet);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px}
+.brand{font-weight:600}
+.private{font-size:13px;color:var(--ok);display:flex;align-items:center;gap:7px}
+.private i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+h1,h2{font-family:"IBM Plex Sans Condensed",sans-serif;line-height:1.15}
+h1{font-size:34px}
+h2{font-size:21px}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:34px 0 22px}
+.intro p{color:var(--muted);max-width:56ch;margin-top:6px}
+button,select,input{font:inherit;color:inherit}
+.btn{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand);padding:11px 24px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;color:var(--brand);text-decoration:underline;cursor:pointer;padding:0;font-size:13px}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 
-header{display:flex;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:1px solid var(--b1);position:sticky;top:0;background:rgba(6,6,6,.94);backdrop-filter:blur(14px);z-index:200}
-.hlogo{width:32px;height:32px;border-radius:7px;border:1px solid var(--b2);background:var(--s2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:var(--muted);flex-shrink:0}
-.htitle{font-family:var(--serif);font-size:17px;color:var(--white)}
-.hsub{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:1px}
-.hbadge{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--b1);border-radius:3px;padding:4px 10px;display:flex;align-items:center;gap:6px}
-.bdot{width:5px;height:5px;border-radius:50%;background:var(--green);opacity:.7}
+.books{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.side{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:8px;padding:18px;min-width:0}
+.side>p{color:var(--muted);font-size:13px}
+.drop{display:block;margin-top:14px;border:2px dashed var(--line);border-radius:8px;padding:30px 14px;text-align:center;cursor:pointer;position:relative}
+.drop:hover,.drop.drag,.drop:focus-within{border-color:var(--brand);background:var(--stripe)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop strong{display:block}
+.drop span{font-size:13px;color:var(--muted)}
+.template{margin-top:10px}
+.file{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:14px;background:var(--ok-bg);border-radius:6px;padding:9px 12px}
+.file b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.file small{color:var(--muted);margin-left:8px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+label{font-size:12px;color:var(--muted);display:block;min-width:0}
+select,input[type=text],input[type=search]{width:100%;min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin-top:3px;font-size:14px}
+select.missing{border-color:var(--warn);background:var(--warn-bg)}
+.preview{margin-top:14px}
+.preview h3,.opt summary{font-size:13px;font-weight:600}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.n{text-align:right;white-space:nowrap}
+.note{font-size:13px;margin-top:8px;color:var(--muted)}
+.warn{color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:8px 10px}
+.opt{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.opt summary{cursor:pointer}
+.check{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tag{border:1px solid var(--line);border-radius:20px;background:var(--stripe);padding:3px 10px;font-size:13px;cursor:pointer}
+.tag:hover{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.add{display:flex;gap:8px;align-items:flex-end}
+.add input{width:150px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 
-.steps{display:flex;align-items:center;justify-content:center;padding:28px 40px 0;max-width:760px;margin:0 auto}
-.step{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;position:relative}
-.step:not(:last-child)::after{content:"";position:absolute;top:13px;left:calc(50% + 18px);right:calc(-50% + 18px);height:1px;background:var(--b1);transition:background .4s}
-.step.done:not(:last-child)::after{background:var(--b2)}
-.sdot{width:26px;height:26px;border-radius:50%;border:1px solid var(--b1);background:var(--s1);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:var(--dim);transition:all .3s;z-index:1}
-.step.active .sdot{border-color:var(--b3);color:var(--white);background:var(--s2)}
-.step.done .sdot{border-color:var(--green);background:var(--gbg);color:var(--green)}
-.slabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;text-align:center;transition:color .3s;white-space:nowrap}
-.step.active .slabel{color:#777}
-.step.done .slabel{color:var(--green)}
+.bar{position:sticky;bottom:0;z-index:5;background:var(--sheet);border-top:1px solid var(--line);margin-top:22px}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:12px;padding-bottom:12px}
+.bar p{font-size:14px;color:var(--muted)}
 
-main{max-width:900px;margin:0 auto;padding:34px 40px 60px}
-.sec-title{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px}
-.sec-title::after{content:"";flex:1;height:1px;background:var(--b1)}
-
-.sample-row{display:flex;gap:10px;margin-bottom:28px}
-.sample-btn{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--b1);border-radius:5px;padding:9px 16px;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .2s}
-.sample-btn:hover{border-color:var(--b3);color:var(--white);background:var(--s3)}
-.sample-btn svg{opacity:.5;transition:opacity .2s;flex-shrink:0}
-.sample-btn:hover svg{opacity:1}
-.sample-label{display:flex;flex-direction:column;gap:1px;text-align:left}
-.sample-label span:first-child{color:var(--text);font-size:9px}
-.sample-label span:last-child{font-size:8px;color:var(--dim);letter-spacing:.06em}
-
-.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
-.upload-card{border:1px solid var(--b1);border-radius:8px;overflow:hidden;transition:border-color .2s}
-.upload-card.active-card{border-color:var(--b2)}
-.card-head{background:var(--s1);border-bottom:1px solid var(--b1);padding:12px 18px;display:flex;align-items:center;gap:10px}
-.card-icon{font-size:16px}
-.card-htitle{font-family:var(--serif);font-size:14px;color:#aaa}
-.card-hsub{font-family:var(--mono);font-size:8.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:1px}
-.card-status{margin-left:auto;font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
-.card-status.loaded{color:var(--green)}
-.card-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-
-.dropzone{position:relative;border:1.5px dashed var(--b2);border-radius:6px;padding:22px 16px;cursor:pointer;background:var(--bg);transition:all .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:100px}
-.dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.dropzone:hover{border-color:var(--b3);background:var(--s1)}
-.dropzone.drag{border-color:#555;border-style:solid;background:var(--s2);transform:scale(1.01)}
-.dropzone.loaded{border-color:var(--b3);border-style:solid}
-.dz-icon{font-size:20px;opacity:.3;transition:opacity .2s}
-.dropzone.loaded .dz-icon{opacity:1}
-.dz-main{font-family:var(--mono);font-size:9.5px;color:var(--muted);letter-spacing:.08em;transition:color .2s}
-.dropzone:hover .dz-main{color:#888}
-.dropzone.loaded .dz-main{color:var(--white)}
-.dz-sub{font-family:var(--mono);font-size:8.5px;color:var(--dim);transition:color .2s}
-.dropzone:hover .dz-sub{color:var(--muted)}
-.dz-fname{display:none;font-family:var(--mono);font-size:9px;color:#4a9a68;background:var(--gbg);border:1px solid var(--gbdr);border-radius:3px;padding:3px 10px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dropzone.loaded .dz-fname{display:block}
-.dropzone.loaded .dz-sub{display:none}
-.dz-draglabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:#888;letter-spacing:.12em;text-transform:uppercase;background:rgba(16,16,16,.9);opacity:0;transition:opacity .2s;pointer-events:none;border-radius:5px}
-.dropzone.drag .dz-draglabel{opacity:1}
-
-.mapping-section{display:none;border-top:1px solid var(--b1);padding-top:12px}
-.mapping-section.show{display:block}
-.map-title{font-family:var(--mono);font-size:8.5px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
-.map-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.map-field label{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:4px}
-.map-field select{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:4px;padding:7px 10px;font-family:var(--mono);font-size:10px;color:var(--text);outline:none;cursor:pointer;transition:border-color .2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23444' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
-.map-field select:focus{border-color:var(--b3)}
-
-.filter-section{display:none;border-top:1px solid var(--b1);padding-top:12px}
-.filter-section.show{display:block}
-.filter-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;user-select:none}
-.toggle-box{width:30px;height:16px;border-radius:8px;border:1px solid var(--b2);background:var(--s1);position:relative;transition:all .2s;cursor:pointer;flex-shrink:0}
-.toggle-box::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--muted);transition:all .2s}
-.toggle-box.on{background:#0a2a16;border-color:var(--green)}
-.toggle-box.on::after{background:var(--green);transform:translateX(14px)}
-.filter-body{display:none;margin-top:10px}
-.filter-body.show{display:block}
-.filter-hint{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.05em;line-height:1.6;margin-bottom:8px}
-.charge-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.charge-tag{display:flex;align-items:center;gap:5px;background:var(--s2);border:1px solid var(--b2);border-radius:3px;padding:3px 8px;font-family:var(--mono);font-size:9px;color:var(--muted)}
-.charge-tag button{background:none;border:none;color:var(--dim);font-size:12px;cursor:pointer;padding:0;line-height:1;transition:color .15s}
-.charge-tag button:hover{color:var(--red)}
-.charge-add{display:flex;gap:6px;align-items:center}
-.charge-add input{background:var(--s2);border:1px solid var(--b1);border-radius:4px;padding:6px 9px;font-family:var(--mono);font-size:10px;color:var(--text);outline:none;width:130px;transition:border-color .2s}
-.charge-add input:focus{border-color:var(--b3)}
-.charge-add input::placeholder{color:var(--dim)}
-.charge-add button{background:var(--s3);border:1px solid var(--b2);color:var(--muted);border-radius:4px;padding:6px 12px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
-.charge-add button:hover{color:var(--white);border-color:var(--b3)}
-
-.soft-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.soft-filter-row label{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
-.soft-filter-row select,.soft-filter-row input{background:var(--s2);border:1px solid var(--b1);border-radius:4px;padding:6px 9px;font-family:var(--mono);font-size:10px;color:var(--text);outline:none;transition:border-color .2s}
-.soft-filter-row select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23444' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px}
-.soft-filter-row select:focus,.soft-filter-row input:focus{border-color:var(--b3)}
-.soft-filter-row input{width:100px;display:none}
-.soft-filter-row input::placeholder{color:var(--dim)}
-
-.convention-note{background:var(--bbg);border:1px solid var(--bbdr);border-radius:5px;padding:9px 14px;font-family:var(--mono);font-size:9px;color:#6a9aaa;letter-spacing:.05em;line-height:1.7;margin-top:10px}
-
-.run-section{display:flex;flex-direction:column;align-items:center;gap:10px;margin:32px 0}
-#runBtn{background:var(--s2);color:var(--dim);border:1px solid var(--b1);border-radius:6px;padding:14px 60px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;cursor:not-allowed;transition:all .25s;font-weight:500;display:flex;align-items:center;gap:8px}
-#runBtn.ready{background:var(--white);color:#000;border-color:var(--white);cursor:pointer;box-shadow:0 0 28px rgba(255,255,255,.05)}
-#runBtn.ready:hover{background:#e6e6e6;transform:translateY(-1px)}
-#runBtn.ready:active{transform:translateY(0)}
-#runBtn.running{background:var(--s3);color:var(--muted);border-color:var(--b2);cursor:wait}
-.bspinner{display:none;width:11px;height:11px;border:1.5px solid #2a2a2a;border-top-color:#777;border-radius:50%;animation:spin .7s linear infinite}
-#runBtn.running .bspinner{display:block}
-.run-status{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;transition:color .3s}
-.run-status.active{color:var(--muted)}
-
-.error-box{background:var(--rbg);border:1px solid var(--rbdr);border-radius:6px;padding:13px 18px;font-family:var(--mono);font-size:11px;color:var(--red);margin-bottom:24px;letter-spacing:.04em;display:none;line-height:1.6;animation:fadeUp .3s ease both}
-
-#results{display:none;animation:fadeUp .4s ease both}
-.all-clear{display:none;align-items:center;gap:14px;background:var(--gbg);border:1px solid var(--gbdr);border-radius:8px;padding:22px 24px;margin-bottom:20px}
-.ac-icon{width:40px;height:40px;border-radius:50%;background:#0f2416;border:1px solid #2a5230;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
-.ac-strong{font-family:var(--serif);font-size:17px;color:#5abf7a;font-weight:400;display:block;margin-bottom:3px}
-.ac-sub{font-family:var(--mono);font-size:10px;color:#3a6a48;letter-spacing:.05em}
-
-.results-card{border:1px solid var(--b2);border-radius:8px;overflow:hidden;display:none}
-.rtopbar{background:var(--s1);border-bottom:1px solid var(--b1);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.rtb-eye{font-family:var(--mono);font-size:8.5px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
-.rtb-sum{font-family:var(--serif);font-size:15px;color:var(--text)}
-#downloadBtn{display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--b2);color:#999;border-radius:5px;padding:9px 16px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .2s;flex-shrink:0;white-space:nowrap}
-#downloadBtn:hover{border-color:#555;color:var(--white);background:var(--s2)}
-
-.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--b1)}
-.stat-box{padding:16px 22px;background:#090909;display:flex;flex-direction:column;gap:4px}
-.stat-box:not(:last-child){border-right:1px solid var(--b1)}
-.stat-val{font-family:var(--mono);font-size:28px;font-weight:300;color:var(--muted);transition:color .4s;line-height:1}
-.stat-val.hi{color:var(--white)}.stat-val.ok{color:var(--green)}
-.stat-key{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
-
-.tabs-row{display:flex;border-bottom:1px solid var(--b1);background:#090909}
-.tab-btn{display:flex;align-items:center;gap:8px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:12px 22px;cursor:pointer;margin-bottom:-1px;transition:color .15s,border-color .15s}
-.tab-btn.active{color:var(--white);border-bottom-color:var(--white)}
-.tc{background:var(--s2);border-radius:3px;padding:1px 7px;font-size:9px;color:var(--muted);border:1px solid var(--b1);transition:all .15s}
-.tab-btn.active .tc{background:var(--b2);color:var(--white);border-color:var(--b3)}
-.tc.alert{background:#1a0e0e;color:#bb4444;border-color:#3a1818}
-
-.excl-charges-bar{display:none;align-items:center;justify-content:space-between;gap:14px;background:var(--bbg);border:1px solid var(--bbdr);border-radius:0;padding:11px 22px;border-top:1px solid var(--b1)}
-.excl-charges-bar.show{display:flex}
-.excl-lbl{font-family:var(--mono);font-size:8.5px;color:#6a9aaa;letter-spacing:.12em;text-transform:uppercase}
-.excl-val{font-family:var(--mono);font-size:15px;color:#8abccc;font-weight:300;letter-spacing:.04em}
-.excl-sub{font-family:var(--mono);font-size:8px;color:#3a6a7a;letter-spacing:.08em;margin-top:2px}
-.col-legend{display:flex;gap:16px;padding:10px 22px;border-bottom:1px solid var(--b1);background:#090909}
-.leg-item{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.08em}
-.leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
-.leg-dot.wd{background:#4a2828}.leg-dot.dp{background:#1e3a2a}
-
-.table-area{padding:0 22px 22px}
-.ttoolbar{display:flex;align-items:center;gap:10px;padding:14px 0 12px;border-bottom:1px solid var(--b1)}
-.swrap{position:relative;flex:1}
-.sicon{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.25;pointer-events:none}
-#tsearch{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:5px;padding:7px 12px 7px 32px;font-family:var(--mono);font-size:10px;color:var(--text);outline:none;transition:border-color .2s;letter-spacing:.04em}
-#tsearch::placeholder{color:var(--dim)}
-#tsearch:focus{border-color:var(--b3)}
-.rcbadge{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.08em;white-space:nowrap;flex-shrink:0}
-.tscroll{overflow-x:auto;max-height:340px;overflow-y:auto}
-.empty-state{display:none;flex-direction:column;align-items:center;gap:8px;padding:36px 0;text-align:center}
-.es-icon{font-size:26px;opacity:.3}.es-text{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
-.es-sub{font-family:var(--serif);font-size:13px;color:#2e4a36;font-style:italic}
-.no-sr{display:none;font-family:var(--mono);font-size:10px;color:var(--dim);text-align:center;padding:24px 0;letter-spacing:.08em}
-
-table{width:100%;border-collapse:collapse}
-thead tr{border-bottom:1px solid var(--b2)}
-th{text-align:left;padding:10px 12px;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--muted);font-weight:400;text-transform:uppercase;position:sticky;top:0;background:var(--s1);white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s}
-th:hover{color:#999}.sarrow{opacity:.25;margin-left:4px;font-size:9px}th.sorted .sarrow{opacity:1}
-td{padding:9px 12px;font-family:var(--mono);font-size:11px;color:#bbb;white-space:nowrap;border-bottom:1px solid #0e0e0e;transition:background .1s}
-tr:hover td{background:var(--s3)}
-td.num{text-align:right}td.dt{color:var(--muted)}
-td.wd{color:#c07070;text-align:right}td.dp{color:#6aaa88;text-align:right}
-
-footer{margin-top:60px;border-top:1px solid #0e0e0e;padding:22px 40px;display:flex;align-items:center;justify-content:space-between}
-.fl{display:flex;align-items:center;gap:8px}
-.fdot{width:3px;height:3px;border-radius:50%;background:var(--b3)}
-.fcreated{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
-.fbrand{font-family:var(--serif);font-size:13px;color:#3e3e3e;font-style:italic}
-.fr{font-family:var(--mono);font-size:8px;color:#1e1e1e;letter-spacing:.1em;text-transform:uppercase}
-
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--s3);border:1px solid var(--b2);border-radius:6px;padding:9px 18px;font-family:var(--mono);font-size:10px;color:var(--text);letter-spacing:.06em;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:999;white-space:nowrap}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-@media(max-width:640px){
-  header{padding:14px 18px}.hbadge{display:none}
-  main{padding:22px 18px 40px}.upload-grid{grid-template-columns:1fr}
-  .map-grid{grid-template-columns:1fr 1fr}.stats-row{grid-template-columns:1fr 1fr}
-  .stats-row .stat-box:last-child{grid-column:span 2}
-  footer{padding:16px 18px;flex-direction:column;gap:6px;text-align:center}.fr{display:none}
-  .sample-row{flex-direction:column}
+#results{padding:30px 0 10px;scroll-margin-top:10px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.tape{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:6px 18px;margin:14px 0 18px}
+.meter{display:grid;grid-template-columns:130px 1fr 210px;gap:14px;align-items:center;padding:12px 0}
+.meter+.meter{border-top:1px solid var(--line)}
+.track{height:14px;border-radius:4px;background:var(--bad);overflow:hidden}
+.track i{display:block;height:100%;background:var(--ok)}
+.meter span:last-child{font-size:13px;color:var(--muted);text-align:right}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:none;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;padding:9px 14px;cursor:pointer;color:var(--muted);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--sheet);border-color:var(--line);color:var(--ink)}
+.tabs em{font-style:normal;margin-left:7px;font-size:12px;border-radius:10px;padding:1px 8px;background:var(--bad-bg);color:var(--bad)}
+.tabs em.zero{background:var(--ok-bg);color:var(--ok)}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:0 8px 8px 8px;overflow:hidden}
+.tools{display:flex;gap:10px;padding:12px;flex-wrap:wrap}
+.tools input{flex:1;min-width:180px;width:auto;margin:0}
+.tools select{width:auto;margin:0}
+.tablebox{max-height:460px}
+thead th{position:sticky;top:0;background:var(--sheet)}
+th button{background:none;border:0;font-weight:600;cursor:pointer;color:inherit}
+tbody tr:nth-child(even){background:var(--stripe)}
+td.out{color:var(--bad)}td.in{color:var(--ok)}
+tfoot td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0;position:sticky;bottom:0;background:var(--sheet)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+#stale{margin-top:12px}
+.old .tape,.old .tabs,.old .panel{opacity:.45}
+.error{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:12px 16px;margin-top:16px}
+footer{font-size:13px;color:var(--muted);padding:26px 0}
+@media(max-width:820px){
+  .books{grid-template-columns:1fr}
+  .meter{grid-template-columns:1fr;gap:5px}.meter span:last-child{text-align:left}
+}
+@media(max-width:480px){
+  .wrap{padding-left:14px;padding-right:14px}
+  h1{font-size:28px}
+  .fields,.row3{grid-template-columns:1fr}
+  .bar .wrap{flex-direction:column;align-items:stretch;text-align:center;gap:8px}
+  th,td{padding:7px 4px;font-size:12px}
+  .preview th:nth-child(2),.preview td:nth-child(2){display:none}
 }
 </style>
 </head>
 <body>
+<header><div class="wrap"><span class="brand">Amma Caesar Inc.</span><span class="private"><i></i>Your files stay on this device</span></div></header>
 
-<header>
-  <div style="display:flex;align-items:center;gap:13px">
-    <div class="hlogo">AC</div>
-    <div><div class="htitle">Bank Reconciliation</div><div class="hsub">Amma Caesar Inc.</div></div>
-  </div>
-  <div class="hbadge"><div class="bdot"></div>Local &middot; No data transmitted</div>
-</header>
-
-<div class="steps fu">
-  <div class="step active" id="step1"><div class="sdot" id="dot1">1</div><div class="slabel">Upload</div></div>
-  <div class="step" id="step2"><div class="sdot" id="dot2">2</div><div class="slabel">Map Columns</div></div>
-  <div class="step" id="step3"><div class="sdot" id="dot3">3</div><div class="slabel">Run</div></div>
-  <div class="step" id="step4"><div class="sdot" id="dot4">4</div><div class="slabel">Review</div></div>
-  <div class="step" id="step5"><div class="sdot" id="dot5">5</div><div class="slabel">Download</div></div>
-</div>
-
-<main>
-
-  <div class="sec-title fu2">Sample template files</div>
-  <div class="sample-row fu2">
-    <button class="sample-btn" onclick="downloadSample('bank')">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M4 6.5l3 3 3-3M1 12h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div class="sample-label"><span>Bank Statement Sample</span><span>1 date column &middot; with charges columns</span></div>
-    </button>
-    <button class="sample-btn" onclick="downloadSample('software')">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M4 6.5l3 3 3-3M1 12h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div class="sample-label"><span>Accounting Software Sample</span><span>Typical multi-column export format</span></div>
-    </button>
-  </div>
-
-  <div class="sec-title fu3">Upload raw statements</div>
-  <div class="upload-grid fu3">
-
-    <!-- BANK CARD -->
-    <div class="upload-card" id="bankCard">
-      <div class="card-head">
-        <div class="card-icon">&#127974;</div>
-        <div><div class="card-htitle">Bank Statement</div><div class="card-hsub">Raw export from internet banking</div></div>
-        <div class="card-status" id="bankCardStatus">Awaiting file</div>
-      </div>
-      <div class="card-body">
-        <div class="dropzone" id="bankZone">
-          <input type="file" accept=".xlsx,.xls,.csv" id="bankInput"/>
-          <div class="dz-icon">&#8679;</div>
-          <div class="dz-main">Drop file here or click to browse</div>
-          <div class="dz-sub">.xlsx &middot; .xls &middot; .csv accepted</div>
-          <div class="dz-fname" id="bankFname"></div>
-          <div class="dz-draglabel">Drop here</div>
-        </div>
-        <div class="mapping-section" id="bankMapping">
-          <div class="map-title">Map your columns</div>
-          <div class="map-grid">
-            <div class="map-field"><label>Date column</label><select id="bankDateCol"><option value="">-- select --</option></select></div>
-            <div class="map-field"><label>Withdrawal (Debit)</label><select id="bankDebitCol"><option value="">-- select --</option></select></div>
-            <div class="map-field"><label>Deposit (Credit)</label><select id="bankCreditCol"><option value="">-- select --</option></select></div>
-          </div>
-        </div>
-        <div class="filter-section" id="bankFilter">
-          <div class="filter-toggle" onclick="toggleFilter('bank')">
-            <div class="toggle-box" id="bankFilterToggle"></div>
-            <span>Exclude bank charge rows</span>
-          </div>
-          <div class="filter-body" id="bankFilterBody">
-            <div class="filter-hint">Rows where the <strong>Withdrawal</strong> column exactly matches any value below will be excluded:</div>
-            <div class="charge-tags" id="chargeTagsWrap"></div>
-            <div class="charge-add">
-              <input type="text" id="newChargeInput" placeholder="Add value e.g. 100"/>
-              <button onclick="addChargeValue()">+ Add</button>
-            </div>
-          </div>
-        </div>
-      </div>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Bank reconciliation</h1>
+      <p>Add your bank statement and your books. You get every transaction that appears on one side but not the other.</p>
     </div>
-
-    <!-- SOFTWARE CARD -->
-    <div class="upload-card" id="softCard">
-      <div class="card-head">
-        <div class="card-icon">&#128202;</div>
-        <div><div class="card-htitle">Accounting Software</div><div class="card-hsub">Zoho Books, QuickBooks, Sage, Wave&hellip;</div></div>
-        <div class="card-status" id="softCardStatus">Awaiting file</div>
-      </div>
-      <div class="card-body">
-        <div class="dropzone" id="softZone">
-          <input type="file" accept=".xlsx,.xls,.csv" id="softInput"/>
-          <div class="dz-icon">&#8679;</div>
-          <div class="dz-main">Drop file here or click to browse</div>
-          <div class="dz-sub">.xlsx &middot; .xls &middot; .csv accepted</div>
-          <div class="dz-fname" id="softFname"></div>
-          <div class="dz-draglabel">Drop here</div>
-        </div>
-        <div class="mapping-section" id="softMapping">
-          <div class="map-title">Map your columns</div>
-          <div class="map-grid">
-            <div class="map-field"><label>Date column</label><select id="softDateCol"><option value="">-- select --</option></select></div>
-            <div class="map-field"><label>Deposit (Debit in software)</label><select id="softDebitCol"><option value="">-- select --</option></select></div>
-            <div class="map-field"><label>Withdrawal (Credit in software)</label><select id="softCreditCol"><option value="">-- select --</option></select></div>
-          </div>
-          <div class="convention-note">&#x2139;&#xFE0F;&nbsp; In accounting software: Debit = money in (Deposit), Credit = money out (Withdrawal) &mdash; opposite of the bank. The app flips this automatically.</div>
-        </div>
-        <div class="filter-section" id="softFilter">
-          <div class="filter-toggle" onclick="toggleFilter('soft')">
-            <div class="toggle-box" id="softFilterToggle"></div>
-            <span>Exclude rows by column value</span>
-          </div>
-          <div class="filter-body" id="softFilterBody">
-            <div class="soft-filter-row">
-              <label>Column</label>
-              <select id="softFilterCol"><option value="">-- select --</option></select>
-              <label>Condition</label>
-              <select id="softFilterCond">
-                <option value="gt0">is greater than 0</option>
-                <option value="notempty">is not empty</option>
-                <option value="equals">equals</option>
-                <option value="contains">contains</option>
-              </select>
-              <input type="text" id="softFilterVal" placeholder="value..."/>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
+    <button class="btn" id="demo">Try with example data</button>
   </div>
 
-  <div class="run-section">
-    <button id="runBtn" disabled>
-      <span class="bspinner"></span>
-      <span id="btnLabel">Run Reconciliation</span>
-    </button>
-    <div class="run-status" id="runStatus">Upload and map both files to continue</div>
-  </div>
+  <div class="books" id="ledgers"></div>
+  <div class="error" id="error" role="alert" hidden></div>
 
-  <div class="error-box" id="errorBox"></div>
-
-  <div id="results">
-    <div class="sec-title" style="margin-bottom:16px">Results</div>
-    <div class="all-clear" id="allClear">
-      <div class="ac-icon">&#10003;</div>
-      <div><span class="ac-strong">Fully Reconciled</span><span class="ac-sub">All transactions matched &mdash; no discrepancies found.</span></div>
+  <section id="results" hidden aria-live="polite">
+    <div class="head">
+      <h2 id="verdict"></h2>
+      <button class="btn" id="download">Download unmatched (.xlsx)</button>
     </div>
-    <div class="results-card" id="resultsCard">
-      <div class="rtopbar">
-        <div><div class="rtb-eye">Reconciliation Complete</div><div class="rtb-sum" id="summaryText"></div></div>
-        <button id="downloadBtn">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 5.5l3 3 3-3M1 10.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download .xlsx
-        </button>
+    <p class="note warn" id="stale" hidden>Your files or settings changed. Reconcile again to update these results.</p>
+    <p class="note" id="excluded"></p>
+    <div class="tape" id="meters"></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel">
+      <div class="tools">
+        <input type="search" id="search" placeholder="Search date, description or amount" aria-label="Search transactions">
+        <select id="direction" aria-label="Filter by direction"><option value="">Money in and out</option><option value="out">Money out only</option><option value="in">Money in only</option></select>
       </div>
-      <div class="stats-row">
-        <div class="stat-box"><div class="stat-val" id="totalCount">0</div><div class="stat-key">Total Unmatched</div></div>
-        <div class="stat-box"><div class="stat-val" id="bankCount">0</div><div class="stat-key">Unmatched in Bank</div></div>
-        <div class="stat-box"><div class="stat-val" id="softCount">0</div><div class="stat-key">Unmatched in Software</div></div>
-      </div>
-      <div class="excl-charges-bar" id="exclChargesBar">
-        <div>
-          <div class="excl-lbl">Excluded Bank Charges</div>
-          <div class="excl-sub" id="exclChargesCount"></div>
-        </div>
-        <div class="excl-val" id="exclChargesSum"></div>
-      </div>
-      <div class="tabs-row">
-        <button class="tab-btn active" id="tabBank" onclick="switchTab('bank')">Bank Statement <span class="tc" id="tbankc">0</span></button>
-        <button class="tab-btn" id="tabSoft" onclick="switchTab('soft')">Accounting Software <span class="tc" id="tsoftc">0</span></button>
-      </div>
-      <div class="col-legend">
-        <div class="leg-item"><div class="leg-dot wd"></div>Withdrawal</div>
-        <div class="leg-item"><div class="leg-dot dp"></div>Deposit</div>
-      </div>
-      <div class="table-area">
-        <div class="ttoolbar">
-          <div class="swrap">
-            <svg class="sicon" width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5.5" cy="5.5" r="4" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 8.5L11 11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            <input type="text" id="tsearch" placeholder="Search transactions..." oninput="filterTable()"/>
-          </div>
-          <div class="rcbadge" id="rcbadge"></div>
-        </div>
-        <div class="tscroll" id="tscroll"></div>
-        <div class="no-sr" id="nosr">No matching transactions</div>
-        <div class="empty-state" id="emptyState">
-          <div class="es-icon">&#10003;</div>
-          <div class="es-text">No unmatched transactions</div>
-          <div class="es-sub">This source is fully reconciled</div>
-        </div>
-      </div>
+      <div class="scroll tablebox" id="table"></div>
     </div>
-  </div>
-
+  </section>
+  <footer>Matching is exact: same date and same amount in the same direction, one for one.</footer>
 </main>
 
-<footer>
-  <div class="fl"><div class="fdot"></div><div class="fcreated">Created by</div><div class="fdot"></div><div class="fbrand">Amma Caesar Inc.</div></div>
-  <div class="fr">All data processed locally</div>
-</footer>
-
-<div class="toast" id="toast"></div>
+<div class="bar"><div class="wrap"><p id="status" aria-live="polite"></p><button class="btn primary" id="run" disabled>Reconcile</button></div></div>
 
 <script>
-// ── STATE ──────────────────────────────────────────────
-var bankRaw = null, softRaw = null;
-var resultBank = [], resultSoft = [];
-var activeTab = 'bank', sortCol = null, sortDir = 1, currentRows = [];
-var filterActive = { bank: false, soft: false };
-var chargeValues = [0.75, 1.88, 3.75, 10, 10.75, 25, 26.88, 50, 53.75];
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>n.toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
-// ── HELPERS ────────────────────────────────────────────
-function showToast(msg) {
-  var t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(function() { t.classList.remove('show'); }, 2800);
+const SIDES={
+  bank:{title:'Bank statement',hint:'The export from your internet banking',out:'Money out (debit)',in:'Money in (credit)',
+    guessOut:['debit','withdrawal','money out','dr'],guessIn:['credit','deposit','lodgement','money in','cr'],
+    template:['Date','Narration','Debit','Credit','Bank Charges','VAT on Charges'],sheet:'Bank Statement',filename:'sample_bank_statement.xlsx'},
+  books:{title:'Your books',hint:'Zoho Books, QuickBooks, Sage, Wave and similar',out:'Money out (credit)',in:'Money in (debit)',
+    guessOut:['credit'],guessIn:['debit'],
+    template:['Date','Transaction No','Account','Transaction Type','Customer/Vendor','Reference','Description','Debit','Credit','Currency','Exchange Rate','Status'],sheet:'Software Export',filename:'sample_accounting_software.xlsx'}
+};
+const data={bank:null,books:null};
+let charges=[0.75,1.88,3.75,10,10.75,25,26.88,50,53.75];
+let results=null,tab='bank',sort={key:'date',dir:1};
+
+/* ---------- reading values ---------- */
+function amount(v){
+  if(typeof v==='number')return Math.round(v*100)/100;
+  let s=String(v??'').trim();
+  const neg=/^\(.*\)$/.test(s);
+  s=s.replace(/[,\s₦()]|NGN/gi,'');
+  const n=Math.round((parseFloat(s)||0)*100)/100;
+  return neg?-n:n;
 }
-function showError(msg) {
-  var e = document.getElementById('errorBox');
-  e.innerHTML = '&#9888; ' + msg;
-  e.style.display = 'block';
+const pad=n=>String(n).padStart(2,'0');
+const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function iso(y,m,d){
+  y=+y;if(y<100)y+=2000;
+  const t=new Date(Date.UTC(y,m-1,d));
+  return t.getUTCMonth()===m-1&&t.getUTCDate()===+d?y+'-'+pad(m)+'-'+pad(d):null;
 }
-function hideError() {
-  document.getElementById('errorBox').style.display = 'none';
+/* Returns yyyy-mm-dd, or null. Slashed dates are day first. Never converts through UTC from local time. */
+function date(v){
+  if(v===''||v==null)return null;
+  if(typeof v==='number')return new Date(Math.floor(v-25569)*864e5).toISOString().slice(0,10);
+  const s=String(v).trim();let m;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return iso(m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?!\d)/))return iso(m[3],+m[2],+m[1]);
+  if(m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?[-\/\s.]+([a-z]{3,9})[-\/\s.,]+(\d{4}|\d{2})(?!\d)/i)){const i=MONTHS.indexOf(m[2].slice(0,3).toLowerCase());return i<0?null:iso(m[3],i+1,+m[1]);}
+  const t=new Date(s);
+  return isNaN(t)?null:iso(t.getFullYear(),t.getMonth()+1,t.getDate());
 }
-function setStep(n) {
-  for (var i = 1; i <= 5; i++) {
-    document.getElementById('step' + i).className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
-    document.getElementById('dot' + i).textContent = i < n ? '\u2713' : i;
+
+/* ---------- layout ---------- */
+$('ledgers').innerHTML=Object.entries(SIDES).map(([k,s])=>`
+<section class="side" id="${k}">
+  <h2>${s.title}</h2><p>${s.hint}</p>
+  <div data-empty>
+    <label class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-file><strong>Drop the file here or choose one</strong><span>Excel or CSV</span></label>
+    <button class="link template" data-template>Download a blank template</button>
+  </div>
+  <div data-loaded hidden>
+    <div class="file"><b data-name></b><button class="link" data-remove>Remove</button></div>
+    <div class="fields">
+      <label>Date<select data-col="date"></select></label>
+      <label>${s.out}<select data-col="out"></select></label>
+      <label>${s.in}<select data-col="in"></select></label>
+    </div>
+    ${k==='books'?'<p class="note">Books record money in as a debit, the reverse of your bank. This is handled for you.</p>':''}
+    <div class="preview" data-preview></div>
+    <details class="opt"><summary>${k==='bank'?'Exclude bank charges':'Exclude rows'}</summary>
+      <label class="check"><input type="checkbox" data-on>${k==='bank'?'Leave out rows where money out is one of these amounts':'Leave out rows that meet this rule'}</label>
+      ${k==='bank'?`<div class="tags" data-tags></div><div class="add"><label>New charge amount<input type="text" inputmode="decimal" data-new></label><button class="btn" data-add>Add</button></div>`
+      :`<div class="row3"><label>Column<select data-fcol></select></label><label>Rule<select data-fcond><option value="gt0">is greater than 0</option><option value="notempty">is not empty</option><option value="equals">equals</option><option value="contains">contains</option></select></label><label data-fvalbox hidden>Value<input type="text" data-fval></label></div>`}
+      <p class="note" data-count></p>
+    </details>
+  </div>
+</section>`).join('');
+
+const q=(k,sel)=>$(k).querySelector(sel);
+const col=(k,c)=>q(k,`[data-col="${c}"]`).value;
+const mapped=k=>data[k]&&col(k,'date')&&col(k,'out')&&col(k,'in');
+
+/* ---------- files ---------- */
+function toTable(wb){
+  const grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+  /* statements often carry account details above the headings */
+  let h=grid.slice(0,40).findIndex(r=>r.some(c=>/date/i.test(c))&&r.some(c=>/debit|credit|withdraw|deposit|amount/i.test(c)));
+  if(h<0)h=0;
+  const used={};
+  const headers=(grid[h]||[]).map((c,i)=>{let n=String(c).trim()||'Column '+(i+1);used[n]=(used[n]||0)+1;return used[n]>1?n+' ('+used[n]+')':n;});
+  const rows=grid.slice(h+1).filter(r=>r.some(c=>String(c).trim()!=='')).map(r=>Object.fromEntries(headers.map((n,i)=>[n,r[i]??''])));
+  return{headers,rows};
+}
+function guess(headers,names){
+  const low=headers.map(h=>h.toLowerCase());
+  for(const n of names){const i=low.indexOf(n);if(i>=0)return headers[i];}
+  for(const n of names.filter(n=>n.length>2)){const i=low.findIndex(h=>h.includes(n)&&!/charge|vat|balance/.test(h));if(i>=0)return headers[i];}
+  return'';
+}
+function load(k,name,table){
+  if(!table.rows.length){fail(`${name} has no transaction rows. Check that the first sheet holds the data.`);return;}
+  data[k]={name,...table};
+  const s=SIDES[k],opts='<option value="">Choose a column</option>'+table.headers.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('');
+  const picks={date:guess(table.headers,['date','transaction date','trans date','actual date','value date']),out:guess(table.headers,s.guessOut),in:guess(table.headers,s.guessIn)};
+  for(const c in picks){const el=q(k,`[data-col="${c}"]`);el.innerHTML=opts;el.value=picks[c];}
+  if(k==='books')q(k,'[data-fcol]').innerHTML=opts;
+  q(k,'[data-name]').innerHTML=esc(name)+`<small>${plural(table.rows.length,'row')}</small>`;
+  q(k,'[data-empty]').hidden=true;q(k,'[data-loaded]').hidden=false;
+  $('error').hidden=true;refresh();
+}
+async function read(k,file){
+  if(!file)return;
+  try{
+    const csv=/\.csv$/i.test(file.name);
+    /* raw keeps CSV dates as typed, so 05/01 stays 5 January */
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array',raw:csv});
+    load(k,file.name,toTable(wb));
+  }catch(e){fail(`${file.name} could not be read. Save it as .xlsx or .csv and add it again.`);}
+}
+function fail(msg){$('error').textContent=msg;$('error').hidden=false;$('error').scrollIntoView({block:'nearest'});}
+
+/* ---------- cleaning ---------- */
+function excludes(k,r){
+  if(!q(k,'[data-on]').checked)return false;
+  if(k==='bank')return charges.includes(amount(r[col(k,'out')]));
+  const c=q(k,'[data-fcol]').value;if(!c)return false;
+  const cond=q(k,'[data-fcond]').value,v=String(r[c]??''),want=q(k,'[data-fval]').value.toLowerCase();
+  if(cond==='gt0')return amount(v)>0;
+  if(cond==='notempty')return v.trim()!=='';
+  if(!want)return false;
+  return cond==='equals'?v.toLowerCase()===want:v.toLowerCase().includes(want);
+}
+function descCol(h){return h.find(x=>/narrat|descrip|detail/i.test(x))||h[3]||h[0];}
+function clean(k){
+  const d=data[k],dc=descCol(d.headers),out={rows:[],excluded:[],blank:0,badDates:0};
+  for(const r of d.rows){
+    const o=amount(r[col(k,'out')]),i=amount(r[col(k,'in')]);
+    if(!o&&!i){out.blank++;continue;}
+    if(excludes(k,r)){out.excluded.push(o);continue;}
+    const day=date(r[col(k,'date')]);
+    if(!day)out.badDates++;
+    out.rows.push({date:day||String(r[col(k,'date')]),desc:String(r[dc]??''),out:o,in:i});
   }
+  return out;
 }
 
-// ── CHARGE TAGS ────────────────────────────────────────
-function renderChargeTags() {
-  var wrap = document.getElementById('chargeTagsWrap');
-  if (!wrap) return;
-  wrap.innerHTML = '';
-  var sorted = chargeValues.slice().sort(function(a, b) { return a - b; });
-  sorted.forEach(function(v) {
-    var tag = document.createElement('div');
-    tag.className = 'charge-tag';
-    var span = document.createElement('span');
-    span.textContent = v;
-    var btn = document.createElement('button');
-    btn.textContent = '\u00d7';
-    btn.setAttribute('data-val', v);
-    btn.addEventListener('click', function() {
-      removeChargeValue(parseFloat(this.getAttribute('data-val')));
-    });
-    tag.appendChild(span);
-    tag.appendChild(btn);
-    wrap.appendChild(tag);
-  });
-}
-
-function addChargeValue() {
-  var inp = document.getElementById('newChargeInput');
-  var v = parseFloat(inp.value.trim());
-  if (!isNaN(v) && v > 0 && chargeValues.indexOf(v) === -1) {
-    chargeValues.push(v);
-    renderChargeTags();
-    inp.value = '';
-    showToast('\u2713 ' + v + ' added');
-  } else {
-    inp.style.borderColor = 'var(--red)';
-    setTimeout(function() { inp.style.borderColor = ''; }, 1200);
+/* ---------- state ---------- */
+function refresh(){
+  for(const k in SIDES){
+    if(!data[k])continue;
+    $(k).querySelectorAll('[data-col]').forEach(e=>e.classList.toggle('missing',!e.value));
+    const p=q(k,'[data-preview]'),count=q(k,'[data-count]');
+    if(!mapped(k)){p.innerHTML='<p class="note warn">Choose the highlighted columns to continue.</p>';count.textContent='';continue;}
+    const c=clean(k);
+    p.innerHTML=`<h3>Check how your rows are read</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th class="n">Money out</th><th class="n">Money in</th></tr></thead><tbody>${
+      c.rows.slice(0,3).map(r=>`<tr><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.desc.slice(0,28))}</td><td class="n">${r.out?money(r.out):''}</td><td class="n">${r.in?money(r.in):''}</td></tr>`).join('')}</tbody></table></div>`
+      +(c.badDates?`<p class="note warn">${plural(c.badDates,'row')} with an unreadable date. Check the date column.</p>`:'')
+      +(c.blank?`<p class="note">${plural(c.blank,'row')} with no amount skipped.</p>`:'');
+    count.textContent=q(k,'[data-on]').checked?plural(c.excluded.length,'row')+' will be excluded.':'';
   }
+  const need=[];
+  for(const k in SIDES){const n=SIDES[k].title.toLowerCase();if(!data[k])need.push('add your '+(k==='bank'?n:'books file'));else if(!mapped(k))need.push('match the columns for '+n);}
+  $('run').disabled=need.length>0;
+  $('status').textContent=need.length?'To continue, '+need.join(' and ')+'.':'Both files are ready.';
+  if(results){$('stale').hidden=false;$('results').classList.add('old');$('download').disabled=true;}
+}
+function drawTags(){
+  q('bank','[data-tags]').innerHTML=[...charges].sort((a,b)=>a-b).map(v=>`<button class="tag" data-del="${v}" aria-label="Remove ${v}">${money(v)} ×</button>`).join('');
 }
 
-function removeChargeValue(v) {
-  chargeValues = chargeValues.filter(function(x) { return x !== v; });
-  renderChargeTags();
+/* ---------- matching: same date, amounts and occurrence ---------- */
+function reconcile(){
+  const bank=clean('bank'),books=clean('books');
+  const keyed=rows=>{const n={};return rows.map(r=>{const k=r.date+'|'+r.out+'|'+r.in;n[k]=(n[k]||0)+1;return{r,k:k+'|'+n[k]};});};
+  const a=keyed(bank.rows),b=keyed(books.rows),ak=new Set(a.map(x=>x.k)),bk=new Set(b.map(x=>x.k));
+  results={bank:a.filter(x=>!bk.has(x.k)).map(x=>x.r),books:b.filter(x=>!ak.has(x.k)).map(x=>x.r),matched:a.filter(x=>bk.has(x.k)).map(x=>x.r),
+    totals:{bank:bank.rows.length,books:books.rows.length},charges:bank.excluded,skipped:books.excluded.length};
+  const n=results.bank.length+results.books.length;
+  $('verdict').textContent=n?plural(n,'transaction')+' to investigate':'Fully reconciled. Every transaction matched.';
+  const notes=[];
+  if(results.charges.length)notes.push(`Excluded ${plural(results.charges.length,'bank charge row')} totalling ₦${money(results.charges.reduce((s,v)=>s+v,0))}.`);
+  if(results.skipped)notes.push(`Excluded ${plural(results.skipped,'row')} from your books.`);
+  $('excluded').textContent=notes.join(' ');
+  $('meters').innerHTML=Object.keys(SIDES).map(k=>{const t=results.totals[k],m=results.matched.length,pc=t?m/t*100:100;
+    return`<div class="meter"><b>${SIDES[k].title}</b><div class="track" role="img" aria-label="${m} of ${t} matched"><i style="width:${pc}%"></i></div><span>${m} of ${t} matched, ${t-m} unmatched</span></div>`}).join('');
+  tab=results.bank.length?'bank':results.books.length?'books':'matched';
+  sort={key:'date',dir:1};$('search').value='';$('direction').value='';
+  $('results').hidden=false;$('results').classList.remove('old');$('stale').hidden=true;$('download').disabled=false;
+  draw();$('results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+function draw(){
+  $('tabs').innerHTML=[['bank','In bank, not in books'],['books','In books, not in bank'],['matched','Matched']].map(([k,t])=>
+    `<button role="tab" aria-selected="${tab===k}" data-tab="${k}">${t}<em class="${k==='matched'||!results[k].length?'zero':''}">${results[k].length}</em></button>`).join('');
+  const s=$('search').value.trim().toLowerCase(),dir=$('direction').value;
+  const rows=results[tab].filter(r=>(!dir||r[dir])&&(!s||(r.date+' '+r.desc+' '+[r.out,r.in].filter(Boolean).map(v=>v+' '+money(v)).join(' ')).toLowerCase().includes(s)))
+    .sort((a,b)=>{const x=a[sort.key],y=b[sort.key];return(typeof x==='number'?x-y:x.localeCompare(y))*sort.dir;});
+  if(!rows.length){$('table').innerHTML=`<p class="empty">${results[tab].length?'No rows match your search or filter.':tab==='matched'?'Nothing matched. Check the date and amount columns on both files.':'Nothing to investigate on this side.'}</p>`;return;}
+  const head=[['date','Date'],['desc','Description'],['out','Money out'],['in','Money in']].map(([k,t],i)=>
+    `<th class="${i>1?'n':''}" aria-sort="${sort.key===k?(sort.dir>0?'ascending':'descending'):'none'}"><button data-sort="${k}">${t}${sort.key===k?(sort.dir>0?' ↑':' ↓'):''}</button></th>`).join('');
+  const sum=k=>money(rows.reduce((t,r)=>t+r[k],0));
+  $('table').innerHTML=`<table><thead><tr>${head}</tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.desc)}</td><td class="n out">${r.out?money(r.out):''}</td><td class="n in">${r.in?money(r.in):''}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total of ${plural(rows.length,'row')}</td><td class="n">${sum('out')}</td><td class="n">${sum('in')}</td></tr></tfoot></table>`;
 }
 
-document.getElementById('newChargeInput').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') addChargeValue();
-});
-
-renderChargeTags();
-
-// ── FILTER TOGGLE ──────────────────────────────────────
-function toggleFilter(side) {
-  filterActive[side] = !filterActive[side];
-  document.getElementById(side + 'FilterToggle').classList.toggle('on', filterActive[side]);
-  document.getElementById(side + 'FilterBody').classList.toggle('show', filterActive[side]);
+/* ---------- events ---------- */
+for(const k in SIDES){
+  const zone=q(k,'.drop');
+  zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag');};
+  zone.ondragleave=()=>zone.classList.remove('drag');
+  zone.ondrop=e=>{e.preventDefault();zone.classList.remove('drag');read(k,e.dataTransfer.files[0]);};
+  q(k,'[data-file]').onchange=e=>{read(k,e.target.files[0]);e.target.value='';};
+  q(k,'[data-remove]').onclick=()=>{data[k]=null;q(k,'[data-empty]').hidden=false;q(k,'[data-loaded]').hidden=true;refresh();};
+  q(k,'[data-template]').onclick=()=>{const s=SIDES[k],wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([s.template]);ws['!cols']=s.template.map(()=>({wch:18}));XLSX.utils.book_append_sheet(wb,ws,s.sheet);XLSX.writeFile(wb,s.filename);};
+  $(k).addEventListener('change',e=>{if(e.target.matches('[data-file],[data-new]'))return;q('books','[data-fvalbox]').hidden=!['equals','contains'].includes(q('books','[data-fcond]').value);refresh();});
 }
-
-document.getElementById('softFilterCond').addEventListener('change', function() {
-  var vi = document.getElementById('softFilterVal');
-  vi.style.display = (this.value === 'equals' || this.value === 'contains') ? 'block' : 'none';
-});
-
-// ── SAMPLE DOWNLOADS ───────────────────────────────────
-function downloadSample(type) {
-  var wb = XLSX.utils.book_new();
-  if (type === 'bank') {
-    var ws = XLSX.utils.aoa_to_sheet([['Date','Narration','Debit','Credit','Bank Charges','VAT on Charges']]);
-    ws['!cols'] = [{wch:14},{wch:52},{wch:14},{wch:14},{wch:14},{wch:16}];
-    XLSX.utils.book_append_sheet(wb, ws, 'Bank Statement');
-  } else {
-    var ws2 = XLSX.utils.aoa_to_sheet([['Date','Transaction No','Account','Transaction Type','Customer/Vendor','Reference','Description','Debit','Credit','Currency','Exchange Rate','Status']]);
-    ws2['!cols'] = [{wch:12},{wch:13},{wch:22},{wch:20},{wch:24},{wch:16},{wch:36},{wch:14},{wch:14},{wch:10},{wch:14},{wch:13}];
-    XLSX.utils.book_append_sheet(wb, ws2, 'Software Export');
-  }
-  XLSX.writeFile(wb, type === 'bank' ? 'sample_bank_statement.xlsx' : 'sample_accounting_software.xlsx');
-  showToast('\u2713 Sample file downloaded');
-}
-
-// ── FILE PARSING ───────────────────────────────────────
-function parseFile(file) {
-  return new Promise(function(resolve, reject) {
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      try {
-        var wb = XLSX.read(e.target.result, { type: 'array' });
-        var ws = wb.Sheets[wb.SheetNames[0]];
-        var raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true });
-        // Trim all header keys
-        var cleaned = raw.map(function(row) {
-          var out = {};
-          Object.keys(row).forEach(function(k) { out[k.trim()] = row[k]; });
-          return out;
-        });
-        resolve(cleaned);
-      } catch(err) { reject(err); }
-    };
-    reader.onerror = reject;
-    reader.readAsArrayBuffer(file);
-  });
-}
-
-function parseDate(val) {
-  if (!val && val !== 0) return null;
-  if (typeof val === 'number') {
-    return new Date(Math.round((val - 25569) * 86400000)).toISOString().split('T')[0];
-  }
-  var s = String(val).trim();
-  var dmy = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
-  if (dmy) return dmy[3] + '-' + dmy[2].padStart(2,'0') + '-' + dmy[1].padStart(2,'0');
-  var d = new Date(s);
-  if (!isNaN(d)) return d.toISOString().split('T')[0];
-  return s;
-}
-
-function r2(v) { return Math.round((parseFloat(String(v).replace(/,/g,'')) || 0) * 100) / 100; }
-
-// ── DROP ZONES ─────────────────────────────────────────
-function setupZone(zoneId, inputId, fnId, side) {
-  var zone = document.getElementById(zoneId);
-  var input = document.getElementById(inputId);
-  var fn = document.getElementById(fnId);
-
-  function handleFile(file) {
-    parseFile(file).then(function(data) {
-      // Store data
-      if (side === 'bank') bankRaw = data;
-      else softRaw = data;
-
-      // Update UI
-      fn.textContent = file.name;
-      zone.classList.add('loaded');
-      zone.querySelector('.dz-icon').textContent = '\uD83D\uDCC4';
-      document.getElementById(side + 'CardStatus').textContent = 'File loaded';
-      document.getElementById(side + 'CardStatus').className = 'card-status loaded';
-      document.getElementById(side + 'Card').classList.add('active-card');
-
-      // Show mapping + filter
-      document.getElementById(side + 'Mapping').classList.add('show');
-      document.getElementById(side + 'Filter').classList.add('show');
-
-      // Populate selects
-      var headers = data.length > 0 ? Object.keys(data[0]) : [];
-      populateSelects(side, headers);
-
-      showToast('\u2713 ' + file.name + ' loaded');
-    }).catch(function() {
-      showError('Could not read file. Please ensure it is a valid Excel or CSV file.');
-    });
-  }
-
-  input.addEventListener('change', function(e) {
-    if (e.target.files[0]) handleFile(e.target.files[0]);
-  });
-  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('drag'); });
-  zone.addEventListener('dragleave', function() { zone.classList.remove('drag'); });
-  zone.addEventListener('drop', function(e) {
-    e.preventDefault();
-    zone.classList.remove('drag');
-    var f = e.dataTransfer.files[0];
-    if (f) handleFile(f);
-  });
-}
-
-setupZone('bankZone', 'bankInput', 'bankFname', 'bank');
-setupZone('softZone', 'softInput', 'softFname', 'soft');
-
-// ── POPULATE SELECTS ───────────────────────────────────
-function populateSelects(side, headers) {
-  var mapping = side === 'bank'
-    ? [['bankDateCol','date'],['bankDebitCol','debit'],['bankCreditCol','credit']]
-    : [['softDateCol','date'],['softDebitCol','debit'],['softCreditCol','credit'],['softFilterCol','']];
-
-  var lh = headers.map(function(h) { return h.toLowerCase(); });
-
-  mapping.forEach(function(pair) {
-    var id = pair[0];
-    var hint = pair[1];
-    var sel = document.getElementById(id);
-    if (!sel) return;
-
-    sel.innerHTML = '<option value="">-- select --</option>';
-    headers.forEach(function(h) {
-      var opt = document.createElement('option');
-      opt.value = h;
-      opt.textContent = h;
-      sel.appendChild(opt);
-    });
-
-    // Auto-detect
-    if (hint) {
-      var idx = -1;
-      if (hint === 'date') {
-        idx = lh.indexOf('date');
-        if (idx < 0) idx = lh.indexOf('actual date');
-        if (idx < 0) { for (var i=0; i<lh.length; i++) { if (lh[i].indexOf('date') >= 0) { idx = i; break; } } }
-      } else if (hint === 'debit') {
-        idx = lh.indexOf('debit');
-      } else if (hint === 'credit') {
-        idx = lh.indexOf('credit');
-      }
-      if (idx >= 0) sel.value = headers[idx];
-    }
-
-    sel.removeEventListener('change', checkReady);
-    sel.addEventListener('change', checkReady);
-  });
-
-  checkReady();
-}
-
-// ── READY CHECK ────────────────────────────────────────
-function checkReady() {
-  var bDate   = document.getElementById('bankDateCol').value;
-  var bDebit  = document.getElementById('bankDebitCol').value;
-  var bCredit = document.getElementById('bankCreditCol').value;
-  var sDate   = document.getElementById('softDateCol').value;
-  var sDebit  = document.getElementById('softDebitCol').value;
-  var sCredit = document.getElementById('softCreditCol').value;
-
-  var bOk = !!(bankRaw && bDate && bDebit && bCredit);
-  var sOk = !!(softRaw && sDate && sDebit && sCredit);
-
-  var btn = document.getElementById('runBtn');
-  var statusEl = document.getElementById('runStatus');
-
-  if (bOk && sOk) {
-    btn.disabled = false;
-    btn.classList.add('ready');
-    statusEl.textContent = 'Both files mapped \u2014 ready to run';
-    statusEl.className = 'run-status active';
-    setStep(3);
-  } else if (bankRaw || softRaw) {
-    btn.disabled = true;
-    btn.classList.remove('ready');
-    var parts = [];
-    if (!bankRaw) parts.push('upload bank file');
-    else if (!bDate || !bDebit || !bCredit) parts.push('finish mapping bank columns');
-    if (!softRaw) parts.push('upload software file');
-    else if (!sDate || !sDebit || !sCredit) parts.push('finish mapping software columns');
-    statusEl.textContent = parts.join(' \u00b7 ');
-    statusEl.className = 'run-status active';
-    setStep(2);
-  } else {
-    btn.disabled = true;
-    btn.classList.remove('ready');
-    statusEl.textContent = 'Upload and map both files to continue';
-    statusEl.className = 'run-status';
-  }
-}
-
-// ── RECONCILIATION LOGIC ───────────────────────────────
-var _excludedChargesSum = 0;
-var _excludedChargesCount = 0;
-
-function applyFilter(rows, side) {
-  if (!filterActive[side]) return rows;
-  if (side === 'bank') {
-    var debitCol = document.getElementById('bankDebitCol').value;
-    if (!debitCol) return rows;
-    _excludedChargesSum = 0;
-    _excludedChargesCount = 0;
-    var kept = rows.filter(function(r) {
-      var v = r2(r[debitCol]);
-      if (chargeValues.indexOf(v) !== -1) {
-        _excludedChargesSum += v;
-        _excludedChargesCount++;
-        return false;
-      }
-      return true;
-    });
-    return kept;
-  } else {
-    var col   = document.getElementById('softFilterCol').value;
-    var cond  = document.getElementById('softFilterCond').value;
-    var val   = document.getElementById('softFilterVal').value.toLowerCase();
-    if (!col) return rows;
-    return rows.filter(function(r) {
-      var cv = r[col];
-      if (cond === 'gt0')      { return !((parseFloat(String(cv).replace(/,/g,'')) || 0) > 0); }
-      if (cond === 'notempty') { return !cv || String(cv).trim() === ''; }
-      if (cond === 'equals')   { return String(cv).toLowerCase() !== val; }
-      if (cond === 'contains') { return String(cv).toLowerCase().indexOf(val) === -1; }
-      return true;
-    });
-  }
-}
-
-function buildClean(rows, datecol, debitcol, creditcol, flip) {
-  return rows.map(function(r) {
-    var d = r2(r[debitcol]);
-    var c = r2(r[creditcol]);
-    return { Date: parseDate(r[datecol]), Debit: flip ? c : d, Credit: flip ? d : c, _src: r };
-  });
-}
-
-function addOcc(rows) {
-  var cnt = {};
-  return rows.map(function(r) {
-    var k = r.Date + '|' + r.Debit + '|' + r.Credit;
-    cnt[k] = (cnt[k] || 0) + 1;
-    return { Date: r.Date, Debit: r.Debit, Credit: r.Credit, _o: cnt[k], _src: r._src };
-  });
-}
-
-function antiJoin(left, right) {
-  var rk = {};
-  right.forEach(function(r) { rk[r.Date + '|' + r.Debit + '|' + r.Credit + '|' + r._o] = true; });
-  return left.filter(function(r) { return !rk[r.Date + '|' + r.Debit + '|' + r.Credit + '|' + r._o]; });
-}
-
-function findDescCol(src) {
-  var keys = Object.keys(src);
-  var lkeys = keys.map(function(k) { return k.toLowerCase(); });
-  var i = lkeys.findIndex ? lkeys.findIndex(function(k) { return k.indexOf('narrat') >= 0 || k.indexOf('descrip') >= 0 || k.indexOf('detail') >= 0; }) : -1;
-  if (i >= 0) return keys[i];
-  return keys[3] || keys[0] || '';
-}
-
-// ── RUN ────────────────────────────────────────────────
-document.getElementById('runBtn').addEventListener('click', function() {
-  hideError();
-  var btn = document.getElementById('runBtn');
-  var lbl = document.getElementById('btnLabel');
-  btn.classList.remove('ready');
-  btn.classList.add('running');
-  btn.disabled = true;
-  lbl.textContent = 'Processing\u2026';
-  document.getElementById('runStatus').textContent = 'Matching transactions\u2026';
-
-  setTimeout(function() {
-    try {
-      var bDate   = document.getElementById('bankDateCol').value;
-      var bDebit  = document.getElementById('bankDebitCol').value;
-      var bCredit = document.getElementById('bankCreditCol').value;
-      var sDate   = document.getElementById('softDateCol').value;
-      var sDebit  = document.getElementById('softDebitCol').value;
-      var sCredit = document.getElementById('softCreditCol').value;
-
-      var bankFiltered = applyFilter(bankRaw, 'bank');
-      if (!filterActive['bank']) { _excludedChargesSum = 0; _excludedChargesCount = 0; }
-      var softFiltered = applyFilter(softRaw, 'soft');
-
-      var bankClean = addOcc(buildClean(bankFiltered, bDate, bDebit, bCredit, false));
-      var softClean = addOcc(buildClean(softFiltered, sDate, sDebit, sCredit, true));
-
-      var umBank = antiJoin(bankClean, softClean);
-      var umSoft = antiJoin(softClean, bankClean);
-
-      resultBank = umBank.map(function(r) {
-        var dc = findDescCol(r._src);
-        return { Date: r.Date, Narration: r._src[dc] || '', Withdrawal: r.Debit || '', Deposit: r.Credit || '' };
-      });
-      resultSoft = umSoft.map(function(r) {
-        var dc = findDescCol(r._src);
-        return { Date: r.Date, Description: r._src[dc] || '', Deposit: r.Credit || '', Withdrawal: r.Debit || '' };
-      });
-
-      // Download uses the same clean columns shown on screen — no extra appended fields
-      window._dlBank = resultBank;
-      window._dlSoft = resultSoft;
-
-      showResults();
-    } catch(err) {
-      showError('Processing failed: ' + (err.message || 'Unknown error'));
-    } finally {
-      btn.classList.remove('running');
-      btn.classList.add('ready');
-      btn.disabled = false;
-      lbl.textContent = 'Run Again';
-      document.getElementById('runStatus').textContent = 'Done \u2014 you can run again with different files';
-    }
-  }, 450);
-});
-
-// ── RESULTS ────────────────────────────────────────────
-function showResults() {
-  var total = resultBank.length + resultSoft.length;
-  document.getElementById('results').style.display = 'block';
-
-  if (total === 0) {
-    document.getElementById('allClear').style.display = 'flex';
-    document.getElementById('resultsCard').style.display = 'none';
-    setStep(5);
-  } else {
-    document.getElementById('allClear').style.display = 'none';
-    document.getElementById('resultsCard').style.display = 'block';
-
-    document.getElementById('summaryText').textContent = total + ' unmatched transaction' + (total > 1 ? 's' : '') + ' found.';
-
-    function setStat(id, v) {
-      var el = document.getElementById(id);
-      el.textContent = v;
-      el.className = 'stat-val ' + (v > 0 ? 'hi' : 'ok');
-    }
-    setStat('totalCount', total);
-    setStat('bankCount', resultBank.length);
-    setStat('softCount', resultSoft.length);
-
-    document.getElementById('tbankc').textContent = resultBank.length;
-    document.getElementById('tsoftc').textContent = resultSoft.length;
-    if (resultBank.length > 0) document.getElementById('tbankc').classList.add('alert');
-    if (resultSoft.length > 0) document.getElementById('tsoftc').classList.add('alert');
-
-    setStep(4);
-    activeTab = 'bank';
-    sortCol = null; sortDir = 1;
-    document.getElementById('tsearch').value = '';
-    renderTable();
-  }
-
-  // Show excluded bank charges summary if filter was active
-  var bar = document.getElementById('exclChargesBar');
-  if (filterActive['bank'] && _excludedChargesCount > 0) {
-    bar.classList.add('show');
-    document.getElementById('exclChargesSum').textContent = '\u20a6' + _excludedChargesSum.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    document.getElementById('exclChargesCount').textContent = _excludedChargesCount + ' row' + (_excludedChargesCount !== 1 ? 's' : '') + ' excluded';
-  } else {
-    bar.classList.remove('show');
-  }
-  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function switchTab(t) {
-  activeTab = t;
-  document.getElementById('tabBank').className = 'tab-btn' + (t === 'bank' ? ' active' : '');
-  document.getElementById('tabSoft').className = 'tab-btn' + (t === 'soft' ? ' active' : '');
-  sortCol = null; sortDir = 1;
-  document.getElementById('tsearch').value = '';
-  renderTable();
-}
-
-function renderTable() {
-  var rows = activeTab === 'bank' ? resultBank : resultSoft;
-  var sc = document.getElementById('tscroll');
-  var es = document.getElementById('emptyState');
-  var ns = document.getElementById('nosr');
-  var badge = document.getElementById('rcbadge');
-
-  ns.style.display = 'none';
-  if (rows.length === 0) {
-    sc.innerHTML = '';
-    es.style.display = 'flex';
-    badge.textContent = '';
-    return;
-  }
-  es.style.display = 'none';
-  currentRows = rows.slice();
-  var cols = Object.keys(rows[0]);
-
-  if (sortCol !== null) {
-    var sc2 = sortCol;
-    currentRows.sort(function(a, b) {
-      var av = a[cols[sc2]], bv = b[cols[sc2]];
-      var an = parseFloat(av), bn = parseFloat(bv);
-      return (!isNaN(an) && !isNaN(bn)) ? (an - bn) * sortDir : String(av).localeCompare(String(bv)) * sortDir;
-    });
-  }
-
-  badge.textContent = currentRows.length + ' row' + (currentRows.length !== 1 ? 's' : '');
-
-  var html = '<table><thead><tr>';
-  cols.forEach(function(c, i) {
-    var arr = sortCol === i ? (sortDir === 1 ? '\u2191' : '\u2193') : '\u2195';
-    html += '<th onclick="sortBy(' + i + ')"' + (sortCol === i ? ' class="sorted"' : '') + '>' + c + '<span class="sarrow">' + arr + '</span></th>';
-  });
-  html += '</tr></thead><tbody>';
-  currentRows.forEach(function(row) {
-    html += '<tr>';
-    cols.forEach(function(c) {
-      var val = (row[c] !== null && row[c] !== undefined) ? row[c] : '\u2014';
-      var lc = c.toLowerCase();
-      var cls = '';
-      if (lc === 'date') cls = ' class="dt"';
-      else if (lc === 'withdrawal' && parseFloat(val) > 0) cls = ' class="wd"';
-      else if (lc === 'deposit' && parseFloat(val) > 0) cls = ' class="dp"';
-      else if (!isNaN(parseFloat(val)) && val !== '') cls = ' class="num"';
-      html += '<td' + cls + '>' + val + '</td>';
-    });
-    html += '</tr>';
-  });
-  html += '</tbody></table>';
-  sc.innerHTML = html;
-}
-
-function sortBy(i) {
-  sortDir = sortCol === i ? sortDir * -1 : 1;
-  sortCol = i;
-  renderTable();
-  var q = document.getElementById('tsearch').value;
-  if (q) filterTable();
-}
-
-function filterTable() {
-  var q = document.getElementById('tsearch').value.toLowerCase().trim();
-  var sc = document.getElementById('tscroll');
-  var ns = document.getElementById('nosr');
-  var badge = document.getElementById('rcbadge');
-  if (!q) { renderTable(); return; }
-  var trs = sc.querySelectorAll('tbody tr');
-  var vis = 0;
-  trs.forEach(function(tr) {
-    var m = tr.textContent.toLowerCase().indexOf(q) >= 0;
-    tr.style.display = m ? '' : 'none';
-    if (m) vis++;
-  });
-  ns.style.display = vis === 0 ? 'block' : 'none';
-  badge.textContent = vis + ' of ' + currentRows.length + ' row' + (currentRows.length !== 1 ? 's' : '');
-}
-
-// ── DOWNLOAD ───────────────────────────────────────────
-document.getElementById('downloadBtn').addEventListener('click', function() {
-  var wb = XLSX.utils.book_new();
-  var b = window._dlBank && window._dlBank.length > 0 ? window._dlBank : [{}];
-  var s = window._dlSoft && window._dlSoft.length > 0 ? window._dlSoft : [{}];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(b), 'Unmatched_Bank');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s), 'Unmatched_Software');
-  XLSX.writeFile(wb, 'unmatched_transactions.xlsx');
-  setStep(5);
-  showToast('\u2713 Download started');
-});
+q('books','[data-fval]').oninput=refresh;
+function addCharge(){const i=q('bank','[data-new]'),v=amount(i.value);if(v>0&&!charges.includes(v)){charges.push(v);i.value='';drawTags();refresh();}else i.focus();}
+q('bank','[data-add]').onclick=addCharge;
+q('bank','[data-new]').onkeydown=e=>{if(e.key==='Enter')addCharge();};
+q('bank','[data-tags]').onclick=e=>{const b=e.target.closest('[data-del]');if(b){charges=charges.filter(v=>v!==+b.dataset.del);drawTags();refresh();}};
+$('run').onclick=()=>{try{$('error').hidden=true;reconcile();}catch(e){fail('Reconciliation stopped: '+e.message+'. Check the column choices and try again.');}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;draw();}};
+$('table').onclick=e=>{const b=e.target.closest('[data-sort]');if(b){const k=b.dataset.sort;sort={key:k,dir:sort.key===k?-sort.dir:1};draw();}};
+$('search').oninput=draw;$('direction').onchange=draw;
+$('download').onclick=()=>{
+  const wb=XLSX.utils.book_new();
+  const add=(name,head,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),name);
+  add('Unmatched_Bank',['Date','Narration','Withdrawal','Deposit'],results.bank.map(r=>[r.date,r.desc,r.out||'',r.in||'']));
+  add('Unmatched_Software',['Date','Description','Deposit','Withdrawal'],results.books.map(r=>[r.date,r.desc,r.in||'',r.out||'']));
+  XLSX.writeFile(wb,'unmatched_transactions.xlsx');
+};
+$('demo').onclick=()=>{
+  results=null;$('results').hidden=true;
+  load('bank','Example bank statement',{headers:['Date','Narration','Debit','Credit'],rows:[
+    ['05/01/2026','Transfer from Adaba Stores','',450000],['06/01/2026','Diesel supplier',185000,''],['06/01/2026','Transfer charge',53.75,''],
+    ['09/01/2026','Office rent',600000,''],['12/01/2026','Unidentified lodgement','',75000],['15/01/2026','Internet subscription',42500,'']
+  ].map(([Date,Narration,Debit,Credit])=>({Date,Narration,Debit,Credit}))});
+  load('books','Example books export',{headers:['Date','Description','Debit','Credit'],rows:[
+    ['05/01/2026','Invoice 014 receipt',450000,''],['06/01/2026','Diesel purchase','',185000],['09/01/2026','Rent for January','',600000],
+    ['15/01/2026','Internet','',45200],['16/01/2026','Cheque to vendor, not yet presented','',120000]
+  ].map(([Date,Description,Debit,Credit])=>({Date,Description,Debit,Credit}))});
+};
+drawTags();refresh();
 </script>
 </body>
 </html>
