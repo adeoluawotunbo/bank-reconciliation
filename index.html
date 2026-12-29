@@ -6,22 +6,30 @@
 <title>Bank Reconciliation — Amma Caesar Inc.</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+document.documentElement.dataset.theme=t})();
+</script>
 <style>
 :root{
   --paper:#eef2f1;--sheet:#fff;--stripe:#f5f8f7;--ink:#132a33;--muted:#546b74;--line:#d3dddb;
   --brand:#0f4c5c;--on-brand:#fff;--ok:#1f7a4d;--ok-bg:#e4f2ea;--bad:#b3362c;--bad-bg:#fbeae8;--warn:#8a5a00;--warn-bg:#fdf2d8;
 }
-@media (prefers-color-scheme:dark){:root{
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;
   --paper:#0e1619;--sheet:#152125;--stripe:#19272c;--ink:#e3edec;--muted:#93a9ae;--line:#2a3b41;
   --brand:#7cc6d6;--on-brand:#06222a;--ok:#6fcf9c;--ok-bg:#143526;--bad:#f08a80;--bad-bg:#3b1e1c;--warn:#efc366;--warn-bg:#362a10;
-}}
+}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{background:var(--paper);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
 header{background:var(--sheet);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px}
-.brand{font-weight:600}
+.brand{font-weight:600;white-space:nowrap}
+.tools-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.btn.theme{padding:5px 12px;font-size:13px}
 .private{font-size:13px;color:var(--ok);display:flex;align-items:center;gap:7px}
 .private i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 h1,h2{font-family:"IBM Plex Sans Condensed",sans-serif;line-height:1.15}
@@ -111,6 +119,8 @@ footer{font-size:13px;color:var(--muted);padding:26px 0}
 @media(max-width:480px){
   .wrap{padding-left:14px;padding-right:14px}
   h1{font-size:28px}
+  .private{font-size:12px}
+  .tools-top{flex-direction:column;align-items:flex-end;gap:6px}
   .fields,.row3{grid-template-columns:1fr}
   .bar .wrap{flex-direction:column;align-items:stretch;text-align:center;gap:8px}
   th,td{padding:7px 4px;font-size:12px}
@@ -119,7 +129,7 @@ footer{font-size:13px;color:var(--muted);padding:26px 0}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="brand">Amma Caesar Inc.</span><span class="private"><i></i>Your files stay on this device</span></div></header>
+<header><div class="wrap"><span class="brand">Amma Caesar Inc.</span><div class="tools-top"><span class="private"><i></i>Your files stay on this device</span><button class="btn theme" id="theme" type="button"></button></div></div></header>
 
 <main class="wrap">
   <div class="intro">
@@ -391,6 +401,13 @@ $('demo').onclick=()=>{
     ['15/01/2026','Internet','',45200],['16/01/2026','Cheque to vendor, not yet presented','',120000]
   ].map(([Date,Description,Debit,Credit])=>({Date,Description,Debit,Credit}))});
 };
+/* ---------- theme ---------- */
+const root=document.documentElement;
+const labelTheme=()=>{$('theme').textContent=root.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode';};
+$('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}labelTheme();};
+/* follow the device until the person picks a theme */
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{let t;try{t=localStorage.getItem('theme')}catch(x){}if(!t){root.dataset.theme=e.matches?'dark':'light';labelTheme();}});
+labelTheme();
 drawTags();refresh();
 </script>
 </body>
